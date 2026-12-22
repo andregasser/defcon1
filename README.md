@@ -55,7 +55,7 @@ npm). Node.js 24 is the version used in CI. Then run:
 git clone https://github.com/andregasser/defcon1.git
 cd defcon1
 npm ci
-npm start          # builds the frontend and starts the server
+npm start          # foreground server (see below for macOS login startup)
 ```
 
 Open **<http://127.0.0.1:7777>** — in Safari, Firefox, Chrome, or all three at
@@ -68,10 +68,56 @@ directory. By default they live in `data/board.json` inside the checkout; see
 [Where your data lives](#where-your-data-lives) for backups and an external data
 directory.
 
+### Use and develop DEFCON 1 on macOS
+
+**Install once.** Run the following in the checkout. If you already have
+`npm start` running in a terminal, stop it with **Ctrl+C** first.
+
+```bash
+npm run install:macos
+```
+
+Open <http://127.0.0.1:7777>. You can close the terminal. The command installs
+the dependencies, builds the current checkout, and starts a LaunchAgent for your
+macOS account. It runs at login and restarts the server if it exits.
+
+**Develop.** Run `npm run dev:macos` and open <http://localhost:5173>. Vite
+reloads frontend edits. The development server uses port 7778 and its own
+board in `~/.defcon1/dev-data`. Your everyday board stays available on 7777.
+When you want to use what you have built, run `npm run install:macos` again
+from that checkout and reload your board tabs. This also works with uncommitted
+changes.
+
+**Get the latest version from GitHub.** Run this from a clean checkout on `main`.
+
+```bash
+git pull --ff-only && npm run install:macos
+```
+
+Reload your board tabs after the update. The installer builds before switching
+the service and checks that the new server responds. The app lives under
+`~/.defcon1/app/` and the default board and backups live in `~/.defcon1/data/`.
+On a first install with the defaults, an existing checkout `data/` is copied
+if the destination directory is absent. Updates reuse the installed data path
+and port. To select a different path or port, set `DEFCON1_DATA_DIR` or
+`DEFCON1_PORT` when running the installer. Use a data path accessible to
+background processes, outside the app's release directories.
+
+**Manage the service.** Logs are in `~/Library/Logs/Defcon1/`. To check its
+status, run `launchctl print "gui/$(id -u)/local.defcon1.server"`. To stop it
+and remove automatic startup, run the following. Your board stays on disk.
+
+```bash
+launchctl bootout "gui/$(id -u)/local.defcon1.server"
+rm "$HOME/Library/LaunchAgents/local.defcon1.server.plist"
+```
+
 ## Updating
 
-Finish your edits and use **Export** to save a copy of your board before updating.
-Then close the board tabs and stop the server with **Ctrl+C**.
+For the macOS login service, use the [macOS update instructions](#use-and-develop-defcon-1-on-macos).
+
+For a foreground installation, finish your edits and use **Export** to save a
+copy of your board. Then close the board tabs and stop the server with **Ctrl+C**.
 
 From your existing checkout on `main`, with any source changes committed or
 stashed, run:
@@ -349,6 +395,8 @@ also be started manually from the Actions tab.
 | Command | Purpose |
 | --- | --- |
 | `npm start` | build + serve (the normal way) |
+| `npm run install:macos` | install or update the board that runs at login |
+| `npm run dev:macos` | develop alongside the login service with a separate board |
 | `npm run serve` | serve only, no rebuild |
 | `npm run dev` | Vite dev server (`:5173`) + API server, with hot reload |
 | `npm test` | Vitest — logic and UI suite |
